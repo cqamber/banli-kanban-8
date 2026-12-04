@@ -1,57 +1,137 @@
-import { Bot, KanbanSquare, ShieldCheck, Sparkles } from 'lucide-react';
-
-const capabilities = [
-  '六态 AI 运行态',
-  'Fencing Token 单写锁',
-  '审批闸口与人工接管',
-  '多智能体接力执行',
-];
+import { useState } from 'react';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { ToastStack } from './components/common/ToastStack';
+import { CardDetailDrawer } from './components/drawer/CardDetailDrawer';
+import { KanbanView } from './components/kanban/KanbanView';
+import { TopNav } from './components/layout/TopNav';
+import { WorkspaceToolbar } from './components/layout/WorkspaceToolbar';
+import { ApprovalInboxDrawer } from './components/modals/ApprovalInboxDrawer';
+import { BYOKSettingsModal } from './components/modals/BYOKSettingsModal';
+import { IntentBoardModal } from './components/modals/IntentBoardModal';
+import { RelayView } from './components/relay/RelayView';
+import { GanttView } from './components/views/GanttView';
+import { StatsView } from './components/views/StatsView';
+import { TableView } from './components/views/TableView';
+import type { AIRunState, BoardView } from './types/kanban';
 
 export default function App() {
+  const [activeView, setActiveView] = useState<BoardView>('kanban');
+  const [stateFilter, setStateFilter] = useState<AIRunState | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [relaySourceCardId, setRelaySourceCardId] = useState<string | null>(null);
+  const [approvalsOpen, setApprovalsOpen] = useState(false);
+  const [intentModalOpen, setIntentModalOpen] = useState(false);
+  const [byokModalOpen, setByokModalOpen] = useState(false);
+  const [byokVersion, setByokVersion] = useState(0);
+
+  const handleOpenRelay = (cardId: string) => {
+    setRelaySourceCardId(cardId);
+    setActiveView('relay');
+  };
+
   return (
-    <main className="min-h-screen bg-[#f6f7f9] px-6 py-12 text-[#222a35]">
-      <section className="mx-auto max-w-5xl">
-        <div className="mb-10 flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-2xl bg-[#eef0ff] text-[#5263d9]">
-            <KanbanSquare strokeWidth={1.5} />
-          </div>
-          <div>
-            <p className="text-xs font-medium tracking-[0.18em] text-[#8a93a3]">BANLI KANBAN</p>
-            <h1 className="text-2xl font-semibold tracking-tight">板栗看板 8.0</h1>
-          </div>
-        </div>
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F6F7F9] text-[#18181B]">
+      <TopNav
+        activeView={activeView}
+        onChangeView={setActiveView}
+        onOpenApprovals={() => setApprovalsOpen(true)}
+        onOpenIntentModal={() => setIntentModalOpen(true)}
+        onOpenBYOKModal={() => setByokModalOpen(true)}
+        byokVersion={byokVersion}
+      />
 
-        <div className="rounded-[28px] bg-white px-8 py-10 shadow-[0_18px_60px_rgba(35,42,53,0.07)] md:px-12">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-[#f1f3ff] px-3 py-1.5 text-sm text-[#5263d9]">
-            <Sparkles size={16} strokeWidth={1.5} />
-            AI 协作协议内核已就绪
-          </div>
-          <h2 className="max-w-2xl text-3xl font-semibold leading-tight tracking-[-0.03em] md:text-5xl">
-            让人类与多个智能体，共同推进同一件工作。
-          </h2>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-[#677182]">
-            Stage 1 已交付与界面解耦的协议引擎、归一化状态层、四套场景模板与
-            BYOK 适配器。前端协作界面将在下一阶段接入。
-          </p>
+      <WorkspaceToolbar
+        stateFilter={stateFilter}
+        onChangeStateFilter={setStateFilter}
+        searchQuery={searchQuery}
+        onChangeSearchQuery={setSearchQuery}
+      />
 
-          <div className="mt-9 grid gap-3 sm:grid-cols-2">
-            {capabilities.map((capability) => (
-              <div
-                className="flex items-center gap-3 rounded-2xl bg-[#f8f9fb] px-4 py-3 text-sm"
-                key={capability}
-              >
-                <ShieldCheck size={18} strokeWidth={1.5} className="text-[#5263d9]" />
-                {capability}
-              </div>
-            ))}
-          </div>
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {activeView === 'kanban' ? (
+          <ErrorBoundary scope="看板主视图">
+            <KanbanView
+              stateFilter={stateFilter}
+              searchQuery={searchQuery}
+              onOpenCard={(cardId) => setSelectedCardId(cardId)}
+              onOpenApprovals={() => setApprovalsOpen(true)}
+              onOpenRelay={handleOpenRelay}
+            />
+          </ErrorBoundary>
+        ) : null}
 
-          <div className="mt-9 flex items-center gap-2 text-xs text-[#8a93a3]">
-            <Bot size={16} strokeWidth={1.5} />
-            Coordinator · Planner · Creator · Reviewer
-          </div>
-        </div>
-      </section>
-    </main>
+        {activeView === 'relay' ? (
+          <ErrorBoundary scope="AI 协作链路视图">
+            <RelayView
+              initialSourceCardId={relaySourceCardId}
+              onOpenCard={(cardId) => setSelectedCardId(cardId)}
+            />
+          </ErrorBoundary>
+        ) : null}
+
+        {activeView === 'table' ? (
+          <ErrorBoundary scope="表格视图">
+            <TableView
+              stateFilter={stateFilter}
+              searchQuery={searchQuery}
+              onOpenCard={(cardId) => setSelectedCardId(cardId)}
+            />
+          </ErrorBoundary>
+        ) : null}
+
+        {activeView === 'gantt' ? (
+          <ErrorBoundary scope="甘特视图">
+            <GanttView onOpenCard={(cardId) => setSelectedCardId(cardId)} />
+          </ErrorBoundary>
+        ) : null}
+
+        {activeView === 'stats' ? (
+          <ErrorBoundary scope="统计视图">
+            <StatsView />
+          </ErrorBoundary>
+        ) : null}
+      </main>
+
+      {/* Card Detail Drawer (Esc to close) */}
+      <ErrorBoundary scope="卡片详情抽屉">
+        <CardDetailDrawer
+          cardId={selectedCardId}
+          onClose={() => setSelectedCardId(null)}
+          onOpenCard={(cardId) => setSelectedCardId(cardId)}
+          onOpenRelay={handleOpenRelay}
+        />
+      </ErrorBoundary>
+
+      {/* Human Checkpoint Approval Inbox */}
+      <ErrorBoundary scope="待我拍板收件箱">
+        <ApprovalInboxDrawer
+          open={approvalsOpen}
+          onClose={() => setApprovalsOpen(false)}
+          onOpenCard={(cardId) => setSelectedCardId(cardId)}
+        />
+      </ErrorBoundary>
+
+      {/* Intent-to-Board Modal */}
+      <ErrorBoundary scope="意图建板弹窗">
+        <IntentBoardModal
+          open={intentModalOpen}
+          onClose={() => setIntentModalOpen(false)}
+          onCreated={() => setActiveView('kanban')}
+        />
+      </ErrorBoundary>
+
+      {/* BYOK Model Settings Modal */}
+      <ErrorBoundary scope="BYOK 模型设置">
+        <BYOKSettingsModal
+          open={byokModalOpen}
+          onClose={() => setByokModalOpen(false)}
+          onUpdated={() => setByokVersion((v) => v + 1)}
+        />
+      </ErrorBoundary>
+
+      <ToastStack />
+    </div>
   );
 }

@@ -26,8 +26,17 @@ export interface AIResponse {
   fallbackReason?: string;
 }
 
+function hasUsableLocalStorage(): boolean {
+  return (
+    typeof localStorage !== 'undefined' &&
+    typeof localStorage.getItem === 'function' &&
+    typeof localStorage.setItem === 'function' &&
+    typeof localStorage.removeItem === 'function'
+  );
+}
+
 export function loadBYOKConfig(): BYOKConfig {
-  if (typeof localStorage === 'undefined') {
+  if (!hasUsableLocalStorage()) {
     return { ...EMPTY_BYOK_CONFIG };
   }
   try {
@@ -45,7 +54,7 @@ export function loadBYOKConfig(): BYOKConfig {
 }
 
 export function saveBYOKConfig(config: BYOKConfig): void {
-  if (typeof localStorage === 'undefined') return;
+  if (!hasUsableLocalStorage()) return;
   localStorage.setItem(
     BYOK_STORAGE_KEY,
     JSON.stringify({
@@ -57,7 +66,7 @@ export function saveBYOKConfig(config: BYOKConfig): void {
 }
 
 export function clearBYOKConfig(): void {
-  if (typeof localStorage === 'undefined') return;
+  if (!hasUsableLocalStorage()) return;
   localStorage.removeItem(BYOK_STORAGE_KEY);
 }
 

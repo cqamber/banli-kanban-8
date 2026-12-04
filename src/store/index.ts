@@ -14,3 +14,11 @@ export type {
   KanbanStore,
 } from './useKanbanStore';
 export { hybridPersistStorage } from './persistence';
+export {
+  useActiveBoard,
+  useBoardCards,
+  useBoardMetrics,
+  useCompatibleViewCards,
+  usePendingApprovals,
+  useVisibleBoardCards,
+} from './hooks';

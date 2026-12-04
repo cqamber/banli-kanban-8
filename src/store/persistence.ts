@@ -49,23 +49,44 @@ async function writeIndexedDb(key: string, value: string | null): Promise<void> 
   });
 }
 
+function hasLocalStorage(): boolean {
+  return (
+    typeof localStorage !== 'undefined' &&
+    typeof localStorage.getItem === 'function' &&
+    typeof localStorage.setItem === 'function' &&
+    typeof localStorage.removeItem === 'function'
+  );
+}
+
 export const hybridPersistStorage: StateStorage = {
   getItem: async (name) => {
-    if (typeof localStorage !== 'undefined') {
-      const localValue = localStorage.getItem(`${FALLBACK_PREFIX}${name}`);
-      if (localValue !== null) return localValue;
+    if (hasLocalStorage()) {
+      try {
+        const localValue = localStorage.getItem(`${FALLBACK_PREFIX}${name}`);
+        if (localValue !== null) return localValue;
+      } catch {
+        // Fallback to IndexedDB when localStorage is restricted
+      }
     }
     return readIndexedDb(name);
   },
   setItem: async (name, value) => {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(`${FALLBACK_PREFIX}${name}`, value);
+    if (hasLocalStorage()) {
+      try {
+        localStorage.setItem(`${FALLBACK_PREFIX}${name}`, value);
+      } catch {
+        // Ignore quota or restricted storage errors
+      }
     }
     await writeIndexedDb(name, value);
   },
   removeItem: async (name) => {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem(`${FALLBACK_PREFIX}${name}`);
+    if (hasLocalStorage()) {
+      try {
+        localStorage.removeItem(`${FALLBACK_PREFIX}${name}`);
+      } catch {
+        // Ignore restricted storage errors
+      }
     }
     await writeIndexedDb(name, null);
   },
